@@ -83,7 +83,7 @@ class _CustomDateEditorState extends State<CustomDateEditor> {
                     context: context,
                     initialDate: _startDate,
                     firstDate: DateTime(2026, 1, 1),
-                    lastDate: DateTime(2026, 12, 31),
+                    lastDate: DateTime(DateTime.now().year + 1, 12, 31),
                   );
                   if (picked != null) {
                     setState(() {
@@ -100,7 +100,7 @@ class _CustomDateEditorState extends State<CustomDateEditor> {
                     context: context,
                     initialDate: _endDate ?? _startDate,
                     firstDate: _startDate,
-                    lastDate: DateTime(2026, 12, 31),
+                    lastDate: DateTime(DateTime.now().year + 1, 12, 31),
                   );
                   if (picked != null) {
                     setState(() => _endDate = picked);

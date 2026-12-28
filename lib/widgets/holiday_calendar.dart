@@ -21,6 +21,23 @@ class _HolidayCalendarState extends State<HolidayCalendar> {
   List<Map<String, dynamic>> _calendarData = [];
   bool _loading = false;
 
+  int get _currentTotal => _currentYear * 12 + _currentMonth;
+  int get _viewTotal => _year * 12 + _month;
+  // 可向后浏览 12 个月，支持跨年查看下一年日程
+  int get _maxTotal => _currentTotal + 12;
+
+  bool get _canGoPrev => _viewTotal > _currentTotal;
+  bool get _canGoNext => _viewTotal < _maxTotal;
+
+  void _goTo({required int delta}) {
+    final total = _viewTotal + delta;
+    setState(() {
+      _year = ((total - 1) ~/ 12);
+      _month = ((total - 1) % 12) + 1;
+    });
+    _loadMonth();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -73,22 +90,12 @@ class _HolidayCalendarState extends State<HolidayCalendar> {
                 IconButton(
                   icon: const Icon(Icons.chevron_left, size: 20),
                   // 禁止翻到上个月：最早显示本月
-                  onPressed: _month > _currentMonth
-                      ? () {
-                          setState(() => _month--);
-                          _loadMonth();
-                        }
-                      : null,
+                  onPressed: _canGoPrev ? () => _goTo(delta: -1) : null,
                 ),
                 IconButton(
                   icon: const Icon(Icons.chevron_right, size: 20),
-                  // 覆盖到本年年底：最晚显示 12 月
-                  onPressed: _month < 12
-                      ? () {
-                          setState(() => _month++);
-                          _loadMonth();
-                        }
-                      : null,
+                  // 最晚可翻到未来第 12 个月（跨年）
+                  onPressed: _canGoNext ? () => _goTo(delta: 1) : null,
                 ),
               ],
             ),

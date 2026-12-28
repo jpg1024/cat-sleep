@@ -432,17 +432,16 @@ class SchedulerService {
     return (elapsed / total).clamp(0.0, 1.0);
   }
 
-  /// 获取最近 N 次执行时间（仅当前年度）
+  /// 获取最近 N 次执行时间（向后滚动窗口，支持跨年）
   Future<List<DateTime>> getNextExecutions(TaskConfig config, {int count = 10}) async {
     final result = <DateTime>[];
-    final currentYear = DateTime.now().year;
-    final yearEnd = DateTime(currentYear + 1, 1, 1);
+    final searchEnd = DateTime.now().add(const Duration(days: 400));
 
     var nextTimeNullable = await _calculateNextTrigger(config);
     if (nextTimeNullable == null) return result;
 
     var nextTime = nextTimeNullable;
-    if (nextTime.isBefore(yearEnd)) {
+    if (nextTime.isBefore(searchEnd)) {
       result.add(nextTime);
     } else {
       return result;
@@ -450,9 +449,7 @@ class SchedulerService {
 
     // 从 nextTime+1 开始逐天遍历，收集所有满足条件的日期
     var candidate = nextTime.add(const Duration(days: 1));
-    int totalChecked = 0;
-    while (result.length < count && candidate.isBefore(yearEnd)) {
-      totalChecked++;
+    while (result.length < count && candidate.isBefore(searchEnd)) {
       bool shouldExecute = false;
       switch (config.scheduleMode) {
         case ScheduleMode.specificTime:
@@ -476,13 +473,6 @@ class SchedulerService {
         result.add(candidate);
       }
       candidate = candidate.add(const Duration(days: 1));
-    }
-
-    // 验证：确保检查了足够的天数
-    // 从 9/24 到 12/31 共 99 天，应该能找到 66 次（加上首个执行日共 67 次）
-    // 如果只找到很少的次数，说明有问题
-    if (totalChecked > 50 && result.length < 40) {
-      print('[WARNING] 检查了 $totalChecked 天，但只找到 ${result.length} 次执行，可能存在逻辑问题');
     }
 
     return result;

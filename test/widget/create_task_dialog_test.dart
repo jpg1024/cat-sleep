@@ -167,7 +167,7 @@ void main() {
     expect(find.text('确定'), findsOneWidget);
   });
 
-  testWidgets('工作日模式：日历翻页范围为本月至 12 月', (tester) async {
+  testWidgets('工作日模式：日历可向后翻月（含跨年）且边界禁用', (tester) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -186,7 +186,7 @@ void main() {
 
     // 左箭头禁用：禁止翻到上个月
     expect(arrowButton(Icons.chevron_left).onPressed, isNull);
-    // 右箭头可用：可向后翻至本年 12 月
+    // 右箭头可用：本月向后仍可翻（12 月时即翻入下一年）
     expect(arrowButton(Icons.chevron_right).onPressed, isNotNull);
 
     // 翻到下一月后左箭头应恢复可用

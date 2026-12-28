@@ -10,24 +10,28 @@ import 'package:flutter_test/flutter_test.dart';
 const _pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
 const _windowsChannel = MethodChannel('cat_sleep/windows');
 
-/// 预置 2026 全年节假日缓存（含周末），使 isWorkday 完全离线且结果确定
-Map<String, dynamic> _build2026Cache() {
+/// 预置 2026-2028 全年节假日缓存（含周末与内置官方年份数据），使 isWorkday 完全离线且结果确定
+Map<String, dynamic> _buildYearCache() {
   final cache = <String, dynamic>{};
-  for (final entry in WorkdayService.holidays2026.entries) {
-    cache[entry.key] = {
-      'name': entry.value['name'],
-      'type': entry.value['type'],
-    };
+  for (final yearData in WorkdayService.builtinHolidayYears) {
+    for (final entry in yearData.entries) {
+      cache[entry.key] = {
+        'name': entry.value['name'],
+        'type': entry.value['type'],
+      };
+    }
   }
-  for (int m = 1; m <= 12; m++) {
-    final daysInMonth = DateTime(2026, m + 1, 0).day;
-    for (int d = 1; d <= daysInMonth; d++) {
-      final date = DateTime(2026, m, d);
-      final key =
-          '2026-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
-      if (cache.containsKey(key)) continue;
-      final isWeekend = date.weekday == 6 || date.weekday == 7;
-      cache[key] = {'name': '', 'type': isWeekend ? 'holiday' : 'workday'};
+  for (int y = 2026; y <= 2028; y++) {
+    for (int m = 1; m <= 12; m++) {
+      final daysInMonth = DateTime(y, m + 1, 0).day;
+      for (int d = 1; d <= daysInMonth; d++) {
+        final date = DateTime(y, m, d);
+        final key =
+            '$y-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
+        if (cache.containsKey(key)) continue;
+        final isWeekend = date.weekday == 6 || date.weekday == 7;
+        cache[key] = {'name': '', 'type': isWeekend ? 'holiday' : 'workday'};
+      }
     }
   }
   return cache;
@@ -49,7 +53,7 @@ void main() {
     final dir = Directory('${tempDir.path}/CatSleep');
     await dir.create(recursive: true);
     await File('${dir.path}/holiday_cache.json')
-        .writeAsString(jsonEncode(_build2026Cache()));
+        .writeAsString(jsonEncode(_buildYearCache()));
   });
 
   tearDownAll(() {
