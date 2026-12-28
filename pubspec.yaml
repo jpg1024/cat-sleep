@@ -1,7 +1,7 @@
 name: cat_sleep
 description: "Windows 定时关机客户端 - 支持工作日/调休/开机自启"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.12.2
