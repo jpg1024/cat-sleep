@@ -106,6 +106,10 @@ Future<void> _initTray() async {
     } catch (_) {}
   }
 
+  // 显式设置托盘悬停提示：不设置时 Windows 回退按 ANSI(GBK) 解码应用名，
+  // 中文「猫猫睡觉」会显示成乱码；setToolTip 内部走 UTF-8→UTF-16 正确转换。
+  await trayManager.setToolTip('猫猫睡觉');
+
   // 托盘菜单使用中文
   final menu = Menu(items: [
     MenuItem(key: 'show', label: '打开主窗口'),
