@@ -52,6 +52,50 @@ class WorkdayService {
     '2026-10-10': {'name': '班', 'type': 'workday'},
   };
 
+  /// 2027 年官方放假安排（国务院办公厅 2026-11-05 通知）
+  static const Map<String, Map<String, String>> holidays2027 = {
+    '2027-01-01': {'name': '元旦', 'type': 'holiday'},
+    '2027-01-02': {'name': '元旦', 'type': 'holiday'},
+    '2027-01-03': {'name': '元旦', 'type': 'holiday'},
+    '2027-01-31': {'name': '班', 'type': 'workday'},
+    '2027-02-05': {'name': '春节', 'type': 'holiday'},
+    '2027-02-06': {'name': '春节', 'type': 'holiday'},
+    '2027-02-07': {'name': '春节', 'type': 'holiday'},
+    '2027-02-08': {'name': '春节', 'type': 'holiday'},
+    '2027-02-09': {'name': '春节', 'type': 'holiday'},
+    '2027-02-10': {'name': '春节', 'type': 'holiday'},
+    '2027-02-11': {'name': '春节', 'type': 'holiday'},
+    '2027-02-12': {'name': '春节', 'type': 'holiday'},
+    '2027-02-13': {'name': '春节', 'type': 'holiday'},
+    '2027-02-14': {'name': '班', 'type': 'workday'},
+    '2027-04-03': {'name': '清明', 'type': 'holiday'},
+    '2027-04-04': {'name': '清明', 'type': 'holiday'},
+    '2027-04-05': {'name': '清明', 'type': 'holiday'},
+    '2027-05-01': {'name': '劳动节', 'type': 'holiday'},
+    '2027-05-02': {'name': '劳动节', 'type': 'holiday'},
+    '2027-05-03': {'name': '劳动节', 'type': 'holiday'},
+    '2027-05-04': {'name': '劳动节', 'type': 'holiday'},
+    '2027-05-05': {'name': '劳动节', 'type': 'holiday'},
+    '2027-05-08': {'name': '班', 'type': 'workday'},
+    '2027-06-09': {'name': '端午', 'type': 'holiday'},
+    '2027-09-15': {'name': '中秋', 'type': 'holiday'},
+    '2027-10-01': {'name': '国庆', 'type': 'holiday'},
+    '2027-10-02': {'name': '国庆', 'type': 'holiday'},
+    '2027-10-03': {'name': '国庆', 'type': 'holiday'},
+    '2027-10-04': {'name': '国庆', 'type': 'holiday'},
+    '2027-10-05': {'name': '国庆', 'type': 'holiday'},
+    '2027-10-06': {'name': '国庆', 'type': 'holiday'},
+    '2027-10-07': {'name': '国庆', 'type': 'holiday'},
+    '2027-09-26': {'name': '班', 'type': 'workday'},
+    '2027-10-09': {'name': '班', 'type': 'workday'},
+  };
+
+  /// 全部内置年份数据（新增条目不会覆盖用户/缓存中已有的同名日期）
+  static const List<Map<String, Map<String, String>>> builtinHolidayYears = [
+    holidays2026,
+    holidays2027,
+  ];
+
   /// 常见节假日名称（供用户选择下拉）
   static const List<String> holidayNames = [
     '元旦', '春节', '清明', '劳动节', '端午', '中秋', '国庆', '调休', '其他',
@@ -65,13 +109,20 @@ class WorkdayService {
     _cacheLoaded = true;
 
     final cached = await StorageService.loadHolidayCache();
-    if (cached != null) {
-      _holidayCache = cached;
-    } else {
-      _holidayCache = {};
-      for (final entry in holidays2026.entries) {
-        _holidayCache![entry.key] = entry.value;
+    _holidayCache = cached ?? {};
+
+    // 补齐内置年份数据中缺失的条目（不覆盖已有条目），
+    // 使旧缓存用户升级后无需清缓存即可获得新年份数据
+    bool merged = false;
+    for (final yearData in builtinHolidayYears) {
+      for (final entry in yearData.entries) {
+        if (!_holidayCache!.containsKey(entry.key)) {
+          _holidayCache![entry.key] = entry.value;
+          merged = true;
+        }
       }
+    }
+    if (merged || cached == null) {
       await StorageService.saveHolidayCache(_holidayCache!);
     }
   }

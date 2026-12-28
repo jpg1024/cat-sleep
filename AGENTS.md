@@ -7,7 +7,7 @@
 **猫猫睡觉 (CatSleep)** 是一款 Flutter Windows 桌面定时关机客户端，核心特性：
 - 6 种系统操作（关机/重启/注销/休眠/睡眠/锁定）+ 第 7 种任务类型「提醒」
 - **提醒任务**：支持多个定时提醒，时间到达时弹出强制对话框（即使应用最小化到托盘）
-- 智能工作日判断（2026 官方放假安排 + 本地缓存 + 用户覆盖）
+- 智能工作日判断（2026/2027 官方放假安排 + 本地缓存 + 用户覆盖）
 - 开机自启（startup 文件夹快捷方式，支持自定义图标）
 - 系统托盘常驻 + 白天/夜间主题切换
 - 动态图标选择（26 种动物图标）
@@ -96,16 +96,16 @@
 
 ### 工作日三层策略
 ```
-用户覆盖(本地JSON) → 本地节假日缓存/API → 2026年内置数据
+用户覆盖(本地JSON) → 本地节假日缓存/API → 内置年份数据(2026/2027)
   优先级最高            首次加载后离线可用       兜底
 ```
 
-**Why:** 2026 年官方放假安排已内置，首次启动保存到本地缓存，后续无需联网。
+**Why:** 2026、2027 年官方放假安排已内置，首次启动保存到本地缓存，后续无需联网。`_ensureCache()` 会把内置年份中缓存缺失的条目**补齐后回写**（不覆盖已有条目），旧版本用户升级后无需清缓存即可获得新年份数据。
 
-**How to apply:** `WorkdayService.isWorkday()` 按此顺序判断。`holidays2026` 常量包含完整官方数据。
+**How to apply:** `WorkdayService.isWorkday()` 按此顺序判断。`holidays2026` / `holidays2027` 常量包含完整官方数据，新增年份时把常量加入 `builtinHolidayYears` 列表即可。
 
 ### 节假日数据本地化
-内置 2026 年国务院放假安排，首次启动时保存到 `holiday_cache.json`，日历组件从缓存读取。
+内置 2026/2027 年国务院放假安排，首次启动时保存到 `holiday_cache.json`，日历组件从缓存读取。
 
 **Why:** 避免每次打开日历都请求 API，提升体验。
 
@@ -214,8 +214,8 @@ JSON 文件存储在 `path_provider` 的 `getApplicationDocumentsDirectory()/Cat
 
 ### `lib/services/workday_service.dart`
 工作日判断服务：
-- `holidays2026` - 2026 年官方放假安排常量
-- `_ensureCache()` - 首次加载保存到本地
+- `holidays2026` / `holidays2027` - 官方放假安排常量（统一登记在 `builtinHolidayYears`）
+- `_ensureCache()` - 首次加载保存到本地；并把内置年份中缺失的条目补进旧缓存
 - `getMonthCalendar()` - 返回带标注的日历数据
 - `getDateInfo()` - 获取日期信息（名称+类型）
 
@@ -249,7 +249,7 @@ C++ 原生层（**源码必须保持纯 ASCII**，中文注释会触发 MSVC C48
 4. 触发时调用 `NotificationService.showNotification(title: '猫猫睡觉提醒', message: ...)`
 
 ### 更新节假日数据
-编辑 `lib/services/workday_service.dart` 的 `holidays2026` 常量，格式：
+编辑 `lib/services/workday_service.dart` 对应年份的 `holidaysXXXX` 常量（新年份需同时加入 `builtinHolidayYears`），格式：
 ```dart
 '2026-01-01': {'name': '元旦', 'type': 'holiday'},
 '2026-01-04': {'name': '班', 'type': 'workday'},  // 调休
@@ -304,7 +304,7 @@ flutter build windows --release    # 编译验证（含 C++）
 5. **主题兼容**：新增 UI 元素必须同时支持白天/夜间模式
 6. **本地路径**：不要硬编码绝对路径，使用 `path_provider`
 7. **UI 风格**：保持极简设计，任务配置放进 `CreateTaskDialog`，系统配置放进 `SystemSettingsDialog`
-8. **节假日数据**：更新 `holidays2026` 常量后需清除本地缓存才能生效
+8. **节假日数据**：新增年份内置数据后，`_ensureCache()` 会自动补齐旧缓存，无需清缓存；但**修改已有条目**仍需清除 `holiday_cache.json` 才能生效
 9. **通知方案**：只用 `NotificationService` 的强制 Flutter Dialog，**不要重新引入 Windows Toast / PowerShell / C++ 通知通道**，也不要依赖外部 Flutter 通知插件
 10. **强制弹窗顺序**：必须先 `_bringMainWindowToFront()`（`restore()` → `show()` → `focus()` → `setAlwaysOnTop(true)` → 轮询 `isVisible()`）把主界面弹出来，再 `showDialog`
 11. **窗口关闭**：`main()` 里必须保留 `await windowManager.setPreventClose(true)`，删掉它会让点 X 销毁 Flutter 引擎、所有定时器静默失效
