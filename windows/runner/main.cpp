@@ -284,6 +284,25 @@ static bool HasDesktopShortcut() {
   return PathFileExistsW(shortcutPath.c_str()) == TRUE;
 }
 
+// Helper: convert wide string to UTF-8
+static std::string Utf8FromWide(const std::wstring& w) {
+  if (w.empty()) return std::string();
+  int len = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(),
+                                nullptr, 0, nullptr, nullptr);
+  if (len <= 0) return std::string();
+  std::string out(len, '\0');
+  WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(),
+                      &out[0], len, nullptr, nullptr);
+  return out;
+}
+
+// Helper: full path of the desktop shortcut (empty if desktop unknown)
+static std::wstring GetDesktopShortcutPath() {
+  std::wstring desktopFolder = GetDesktopFolderPath();
+  if (desktopFolder.empty()) return std::wstring();
+  return desktopFolder + L"\\" + L"\u732b\u732b\u7761\u89c9.lnk";
+}
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {
@@ -396,6 +415,16 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
           } else if (method == "hasDesktopShortcut") {
             bool exists = HasDesktopShortcut();
             result->Success(flutter::EncodableValue(exists));
+          } else if (method == "getDesktopShortcutInfo") {
+            std::wstring shortcutPath = GetDesktopShortcutPath();
+            bool exists = !shortcutPath.empty() &&
+                          PathFileExistsW(shortcutPath.c_str()) == TRUE;
+            flutter::EncodableMap info;
+            info[flutter::EncodableValue("path")] =
+                flutter::EncodableValue(Utf8FromWide(shortcutPath));
+            info[flutter::EncodableValue("exists")] =
+                flutter::EncodableValue(exists);
+            result->Success(flutter::EncodableValue(info));
           } else if (method == "setWindowIcon") {
             if (args) {
               auto it = args->find(flutter::EncodableValue("iconPath"));

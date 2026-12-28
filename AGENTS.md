@@ -181,7 +181,9 @@ JSON 文件存储在 `path_provider` 的 `getApplicationDocumentsDirectory()/Cat
 - 执行日期标记直接读 `YearWorkdayCacheService` 缓存，打开弹窗即刻显示
 
 ### `lib/widgets/system_settings_dialog.dart`
-系统设置弹窗（非 Tab 结构，单列区块）：提前提醒（分钟）、开机自启、更换图标、重建工作日缓存、节假日管理（`_HolidayManagerDialog`，按年分组、添加/删除自定义日期、底部取消/保存）。
+系统设置弹窗（非 Tab 结构，单列区块）：提前提醒（分钟）、开机自启、更换图标、创建桌面快捷方式、重建工作日缓存、节假日管理（`_HolidayManagerDialog`，按年分组、添加/删除自定义日期、底部取消/保存）。
+
+「创建桌面快捷方式」流程：`WindowsService.getDesktopShortcutInfo()` 查询路径与存在状态 → 已存在则弹覆盖确认（展示完整 `.lnk` 路径），不存在则弹创建确认 → 确认后走 `IconService.prepareShortcutIco()`（cat.png → ICO，与 `main()` 启动流程一致）调用 `createDesktopShortcutWithIcon`，ICO 不可用时降级 `createDesktopShortcut` → SnackBar 反馈并刷新行状态。
 
 ### `lib/widgets/status_card.dart`
 渐变背景状态卡片，显示动物图标、倒计时、进度条。无任务时显示空状态并提供新建任务入口。

@@ -93,6 +93,17 @@ class WindowsService {
     return result ?? false;
   }
 
+  /// 获取桌面快捷方式的完整路径与存在状态
+  static Future<({String path, bool exists})> getDesktopShortcutInfo() async {
+    final result = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'getDesktopShortcutInfo',
+    );
+    return (
+      path: result?['path'] as String? ?? '',
+      exists: result?['exists'] as bool? ?? false,
+    );
+  }
+
   /// 设置窗口图标（任务栏图标）
   static Future<bool> setWindowIcon(String iconPath) async {
     final result = await _channel.invokeMethod<bool>(

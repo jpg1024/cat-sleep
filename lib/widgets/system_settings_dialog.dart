@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/startup_service.dart';
 import '../services/icon_service.dart';
+import '../services/windows_service.dart';
 import '../services/workday_service.dart';
 import '../services/year_workday_cache_service.dart';
 import '../services/log_service.dart';
@@ -21,6 +22,7 @@ class SystemSettingsDialog extends StatefulWidget {
 class _SystemSettingsDialogState extends State<SystemSettingsDialog> {
   bool _autoStart = false;
   String _currentIcon = 'cat';
+  bool? _desktopShortcutExists;
   Map<String, Map<String, String>> _customDates = {};
 
   @override
@@ -33,10 +35,12 @@ class _SystemSettingsDialogState extends State<SystemSettingsDialog> {
     final autoStart = await StartupService.checkStatus();
     final icon = await IconService.getCurrentIcon();
     final config = await WorkdayService.getConfig();
+    final shortcutInfo = await WindowsService.getDesktopShortcutInfo();
     setState(() {
       _autoStart = autoStart;
       _currentIcon = icon;
       _customDates = Map.from(config.customDates);
+      _desktopShortcutExists = shortcutInfo.exists;
     });
   }
 
@@ -47,9 +51,10 @@ class _SystemSettingsDialogState extends State<SystemSettingsDialog> {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 560),
+        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 620),
         child: Padding(
           padding: const EdgeInsets.all(24),
+          child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,6 +134,23 @@ class _SystemSettingsDialogState extends State<SystemSettingsDialog> {
               ),
               const SizedBox(height: 10),
 
+              // 创建桌面快捷方式
+              _buildSettingRow(
+                isDark: isDark,
+                icon: Icons.desktop_windows_outlined,
+                title: '创建桌面快捷方式',
+                subtitle: _desktopShortcutExists == null
+                    ? '检查快捷方式状态…'
+                    : (_desktopShortcutExists! ? '桌面已存在，创建将覆盖' : '桌面上还没有快捷方式'),
+                trailing: OutlinedButton(
+                  onPressed: _desktopShortcutExists == null
+                      ? null
+                      : _showCreateDesktopShortcutConfirm,
+                  child: const Text('创建'),
+                ),
+              ),
+              const SizedBox(height: 10),
+
               // 节假日管理
               _buildSettingRow(
                 isDark: isDark,
@@ -172,6 +194,7 @@ class _SystemSettingsDialogState extends State<SystemSettingsDialog> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
@@ -224,6 +247,60 @@ class _SystemSettingsDialogState extends State<SystemSettingsDialog> {
       await IconService.applyIcon(selected);
       setState(() => _currentIcon = selected);
     }
+  }
+
+  /// 创建桌面快捷方式：先确认（已存在时提示覆盖并展示路径），再执行创建
+  Future<void> _showCreateDesktopShortcutConfirm() async {
+    final info = await WindowsService.getDesktopShortcutInfo();
+    if (!mounted) return;
+    final exists = info.exists;
+    final path = info.path;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(exists ? '桌面快捷方式已存在' : '创建桌面快捷方式'),
+        content: Text(exists
+            ? '检测到桌面已有快捷方式：\n\n$path\n\n重新创建将覆盖现有快捷方式，是否继续？'
+            : '将在桌面创建快捷方式「猫猫睡觉」：\n\n$path\n\n是否创建？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(exists ? '覆盖创建' : '确定创建'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    final success = await _createDesktopShortcut();
+    final latest = await WindowsService.getDesktopShortcutInfo();
+    await LogService.write(
+        '[SystemSettings] Desktop shortcut create: success=$success, path=${latest.path}');
+    if (!mounted) return;
+    setState(() {
+      _desktopShortcutExists = latest.exists;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(success ? '桌面快捷方式已创建' : '创建失败，请重试'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  /// 与启动流程一致：cat.png 转 ICO 后创建带图标快捷方式，资源缺失时降级为默认图标
+  Future<bool> _createDesktopShortcut() async {
+    final icoPath = await IconService.prepareShortcutIco();
+    if (icoPath != null) {
+      return WindowsService.createDesktopShortcutWithIcon(icoPath);
+    }
+    return WindowsService.createDesktopShortcut();
   }
 
   Future<void> _showHolidayManager() async {

@@ -229,6 +229,7 @@ windows/runner/
 | `hasStartupShortcut` | 检查自启状态 |
 | `createDesktopShortcut` | 创建桌面快捷方式 |
 | `createDesktopShortcutWithIcon` | 创建带图标的桌面快捷方式（参数：`iconPath`） |
+| `getDesktopShortcutInfo` | 返回桌面快捷方式信息（`{path, exists}`，路径为 UTF-8） |
 | `removeDesktopShortcut` | 删除桌面快捷方式 |
 | `hasDesktopShortcut` | 检查桌面快捷方式是否存在 |
 | `setWindowIcon` | 设置窗口/任务栏图标（参数：`iconPath`，仅支持 ICO） |
